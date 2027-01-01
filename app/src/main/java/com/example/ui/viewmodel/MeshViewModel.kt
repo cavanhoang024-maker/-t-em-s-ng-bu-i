@@ -160,6 +160,46 @@ class MeshViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    val isFirebaseReady: Boolean
+        get() = container.isFirebaseReady()
+
+    fun sendQuickChat(prompt: String) {
+        val cleanPrompt = prompt.trim()
+        if (cleanPrompt.isEmpty() || _uiState.value.isRunning) return
+        val enabled = agents.value.filter { it.enabled }
+        val singleId = enabled.firstOrNull { it.id == "agent_coder" }?.id
+            ?: enabled.firstOrNull()?.id
+        val imgs = _uiState.value.attachedImages.map { it.bitmap }
+        val sid = _uiState.value.currentSessionId
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isRunning = true, errorMessage = null, streamingAgent = null) }
+            try {
+                container.orchestrator.runRoundtable(
+                    sessionId = sid,
+                    userPrompt = cleanPrompt,
+                    images = imgs,
+                    selectedAgentIds = listOfNotNull(singleId),
+                    costOptimizerEnabled = prefs.value.costOptimizerEnabled,
+                    autoRefineEnabled = false,
+                    onStreaming = { streamState ->
+                        _uiState.update { it.copy(streamingAgent = streamState) }
+                    }
+                )
+            } catch (e: TimeoutCancellationException) {
+                Log.e(TAG, "Quick chat timed out", e)
+                _uiState.update { it.copy(errorMessage = "Hết thời gian chờ AI phản hồi. Vui lòng thử lại.") }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Quick chat failed", e)
+                _uiState.update { it.copy(errorMessage = friendlyAiError(e)) }
+            } finally {
+                _uiState.update { it.copy(isRunning = false, streamingAgent = null) }
+            }
+        }
+    }
+
     fun sendRoundtable(prompt: String) {
         val cleanPrompt = prompt.trim()
         if (cleanPrompt.isEmpty() || _uiState.value.isRunning) return
@@ -184,15 +224,27 @@ class MeshViewModel(private val container: AppContainer) : ViewModel() {
                 )
             } catch (e: TimeoutCancellationException) {
                 Log.e(TAG, "Multi-agent roundtable timed out", e)
-                _uiState.update { it.copy(errorMessage = "Agent response timed out. Please retry.") }
+                _uiState.update { it.copy(errorMessage = "Hết thời gian chờ AI phản hồi. Vui lòng thử lại.") }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Roundtable failed", e)
-                _uiState.update { it.copy(errorMessage = e.localizedMessage ?: "Agent collaboration failed.") }
+                _uiState.update { it.copy(errorMessage = friendlyAiError(e)) }
             } finally {
                 _uiState.update { it.copy(isRunning = false, streamingAgent = null) }
             }
+        }
+    }
+
+    private fun friendlyAiError(e: Exception): String {
+        val msg = e.localizedMessage.orEmpty()
+        return when {
+            msg.contains("FirebaseApp", ignoreCase = true) ->
+                "AI tích hợp chưa khởi tạo được Firebase. Bạn có thể mở app từ AI Studio hoặc thêm key tùy chọn ở Cài đặt → Nâng cao."
+            msg.contains("403", ignoreCase = true) || msg.contains("app check", ignoreCase = true) ->
+                "Lỗi xác thực App Check (403) khi dùng bản APK debug cài ngoài. Hãy dùng bản chạy trong AI Studio, bản release, hoặc thêm key tùy chọn trong Cài đặt."
+            msg.isNotBlank() -> msg
+            else -> "Không thể kết nối AI lúc này."
         }
     }
 

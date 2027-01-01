@@ -1,11 +1,13 @@
 package com.example.data.ai
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.util.Log
 import com.example.core.BundleFile
 import com.example.core.PackageFormats
 import com.example.core.SecureKeyStore
 import com.example.core.SubPackageBundle
+import com.example.core.ensureFirebaseInitialized
 import com.example.data.local.ProviderConfigEntity
 import com.example.data.local.ProviderTypes
 import com.example.data.remote.CustomProviderClient
@@ -102,6 +104,7 @@ data class StructuredPackageResult(
 )
 
 class AiEngine(
+    private val appContext: Context? = null,
     private val customProviderClient: CustomProviderClient = CustomProviderClient(),
     private val quotaPoolManager: QuotaPoolManager? = null
 ) {
@@ -226,7 +229,15 @@ class AiEngine(
                 if (level == ThinkingLevel.MINIMAL) ThinkingLevel.LOW else level
             else -> level
         }
-        return Firebase.ai.generativeModel(
+        val app = appContext?.let { ensureFirebaseInitialized(it) }
+        val aiInstance = when {
+            app != null -> Firebase.ai(app = app)
+            appContext != null -> throw IllegalStateException(
+                "AI tích hợp chưa khởi tạo được Firebase. Bạn hãy mở app từ AI Studio hoặc thêm key tùy chọn trong mục Cài đặt."
+            )
+            else -> Firebase.ai
+        }
+        return aiInstance.generativeModel(
             modelName = modelName,
             generationConfig = generationConfig {
                 thinkingConfig = thinkingConfig {
@@ -275,7 +286,17 @@ class AiEngine(
             if (!isTransientFailure(e)) throw e
             Log.w(TAG, "Primary model $primaryName transient failure; failing over", e)
         }
-        return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallback, fallbackName) }
+        return try {
+            withTimeout(FALLBACK_TIMEOUT_MS) { block(fallback, fallbackName) }
+        } catch (e: IllegalStateException) {
+            if (e.message?.contains("FirebaseApp", ignoreCase = true) == true) {
+                throw IllegalStateException(
+                    "AI tích hợp chưa khởi tạo được Firebase (thiếu cấu hình). Mở bằng AI Studio hoặc thêm key tùy chọn trong Cài đặt → Nâng cao.",
+                    e
+                )
+            }
+            throw e
+        }
     }
 
     /**

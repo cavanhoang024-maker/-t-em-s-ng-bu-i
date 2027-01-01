@@ -112,7 +112,7 @@ fun CodeScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "Code & Auto-Debug",
+                        text = "Mã nguồn & Sửa lỗi",
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.weight(1f)
                     )
@@ -173,7 +173,7 @@ fun CodeScreen(
                             .height(52.dp)
                             .testTag("open_repo_button")
                     ) {
-                        Text("Load")
+                        Text("Mở")
                     }
                 }
 
@@ -185,7 +185,7 @@ fun CodeScreen(
                         },
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                     ) {
-                        Text("My Repos", style = MaterialTheme.typography.labelMedium)
+                        Text("Repo của tôi", style = MaterialTheme.typography.labelMedium)
                     }
                     OutlinedButton(
                         onClick = { showScratchpadDialog = true },
@@ -195,7 +195,7 @@ fun CodeScreen(
                     ) {
                         Icon(Icons.Outlined.Code, contentDescription = null, tint = ForgeAmber, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Local Scratchpad", color = ForgeAmber, style = MaterialTheme.typography.labelMedium)
+                        Text("Soạn nhanh", color = ForgeAmber, style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }

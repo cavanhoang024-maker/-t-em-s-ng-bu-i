@@ -27,9 +27,12 @@ class AppContainer(context: Context) {
     val quotaPoolManager: QuotaPoolManager = QuotaPoolManager(database.apiKeyPoolDao())
 
     val aiEngine: AiEngine = AiEngine(
+        appContext = appContext,
         customProviderClient = customProviderClient,
         quotaPoolManager = quotaPoolManager
     )
+
+    fun isFirebaseReady(): Boolean = isFirebaseAppReady(appContext)
 
     val orchestrator: MultiAgentOrchestrator = MultiAgentOrchestrator(
         aiEngine = aiEngine,

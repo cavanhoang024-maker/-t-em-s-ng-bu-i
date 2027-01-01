@@ -9,14 +9,10 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.Extension
-import androidx.compose.material.icons.filled.Hub
-import androidx.compose.material.icons.filled.RocketLaunch
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.Extension
-import androidx.compose.material.icons.outlined.Hub
-import androidx.compose.material.icons.outlined.RocketLaunch
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -40,22 +36,18 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.core.AppContainer
-import com.example.ui.screens.AutoRoomScreen
-import com.example.ui.screens.CiCdScreen
-import com.example.ui.screens.CodeScreen
-import com.example.ui.screens.MeshScreen
+import com.example.ui.screens.ChatHubScreen
 import com.example.ui.screens.ModulesScreen
+import com.example.ui.screens.ProjectHubScreen
 import com.example.ui.theme.ForgeMeshTheme
 import com.example.ui.viewmodel.AutoRoomViewModel
 import com.example.ui.viewmodel.GitHubViewModel
 import com.example.ui.viewmodel.MeshViewModel
 import com.example.ui.viewmodel.ModulesViewModel
 
-private const val ROUTE_MESH = "mesh"
-private const val ROUTE_AUTO = "auto"
-private const val ROUTE_CODE = "code"
-private const val ROUTE_CICD = "cicd"
-private const val ROUTE_MODULES = "modules"
+private const val ROUTE_CHAT = "chat"
+private const val ROUTE_PROJECT = "project"
+private const val ROUTE_SETTINGS = "settings"
 
 private data class NavItem(
     val route: String,
@@ -65,11 +57,9 @@ private data class NavItem(
 )
 
 private val NAV_ITEMS = listOf(
-    NavItem(ROUTE_MESH, "Mesh", Icons.Filled.Hub, Icons.Outlined.Hub),
-    NavItem(ROUTE_AUTO, "Auto", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome),
-    NavItem(ROUTE_CODE, "Code", Icons.Filled.Code, Icons.Outlined.Code),
-    NavItem(ROUTE_CICD, "CI/CD", Icons.Filled.RocketLaunch, Icons.Outlined.RocketLaunch),
-    NavItem(ROUTE_MODULES, "Modules", Icons.Filled.Extension, Icons.Outlined.Extension)
+    NavItem(ROUTE_CHAT, "Chat AI", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome),
+    NavItem(ROUTE_PROJECT, "Dự án", Icons.Filled.Code, Icons.Outlined.Code),
+    NavItem(ROUTE_SETTINGS, "Cài đặt", Icons.Filled.Tune, Icons.Outlined.Tune)
 )
 
 @Composable
@@ -95,12 +85,12 @@ fun ForgeMeshApp(container: AppContainer) {
     ForgeMeshTheme(darkTheme = prefs.darkTheme) {
         val navController = rememberNavController()
         val backStackEntry by navController.currentBackStackEntryAsState()
-        val currentRoute = backStackEntry?.destination?.route ?: ROUTE_MESH
+        val currentRoute = backStackEntry?.destination?.route ?: ROUTE_CHAT
 
         val navigateToTab: (String) -> Unit = { route ->
             if (currentRoute != route) {
                 navController.navigate(route) {
-                    popUpTo(ROUTE_MESH) { saveState = true }
+                    popUpTo(ROUTE_CHAT) { saveState = true }
                     launchSingleTop = true
                     restoreState = true
                 }
@@ -164,41 +154,34 @@ fun ForgeMeshApp(container: AppContainer) {
 
                     NavHost(
                         navController = navController,
-                        startDestination = ROUTE_MESH,
+                        startDestination = ROUTE_CHAT,
                         modifier = Modifier.weight(1f)
                     ) {
-                        composable(ROUTE_MESH) {
-                            MeshScreen(
-                                viewModel = meshVm,
-                                onNavigateToCode = { navigateToTab(ROUTE_CODE) }
-                            )
-                        }
-                        composable(ROUTE_AUTO) {
-                            AutoRoomScreen(
-                                viewModel = autoVm,
-                                onOpenCodeInEditor = { fileName, code ->
+                        composable(ROUTE_CHAT) {
+                            ChatHubScreen(
+                                meshVm = meshVm,
+                                autoVm = autoVm,
+                                onOpenCodeInProject = { fileName, code ->
                                     gitHubVm.openScratchpad(fileName, code)
-                                    navigateToTab(ROUTE_CODE)
-                                }
+                                    navigateToTab(ROUTE_PROJECT)
+                                },
+                                onOpenSettings = { navigateToTab(ROUTE_SETTINGS) }
                             )
                         }
-                        composable(ROUTE_CODE) {
-                            CodeScreen(
+                        composable(ROUTE_PROJECT) {
+                            ProjectHubScreen(
                                 viewModel = gitHubVm,
-                                onSendFileToMesh = { fileName, content ->
+                                onSendFileToChat = { fileName, content ->
                                     meshVm.attachFile(fileName, content)
-                                    navigateToTab(ROUTE_MESH)
+                                    navigateToTab(ROUTE_CHAT)
                                 }
                             )
                         }
-                        composable(ROUTE_CICD) {
-                            CiCdScreen(
-                                viewModel = gitHubVm,
-                                onNavigateToCode = { navigateToTab(ROUTE_CODE) }
+                        composable(ROUTE_SETTINGS) {
+                            ModulesScreen(
+                                viewModel = modulesVm,
+                                isFirebaseReady = container.isFirebaseReady()
                             )
-                        }
-                        composable(ROUTE_MODULES) {
-                            ModulesScreen(viewModel = modulesVm)
                         }
                     }
                 }

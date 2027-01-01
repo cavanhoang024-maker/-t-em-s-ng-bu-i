@@ -99,6 +99,7 @@ import java.util.UUID
 @Composable
 fun ModulesScreen(
     viewModel: ModulesViewModel,
+    isFirebaseReady: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -139,7 +140,8 @@ fun ModulesScreen(
     var selectedPresetForBulk by remember { mutableStateOf<ProviderPreset?>(null) }
     var editingAgent by remember { mutableStateOf<AgentModuleEntity?>(null) }
 
-    // Collapsible sections keep Modules ultra-compact & scannable
+    // Collapse advanced developer controls so Settings stays calm & scannable
+    var expandAdvanced by remember { mutableStateOf(false) }
     var expandPool by remember { mutableStateOf(false) }
     var expandAgents by remember { mutableStateOf(false) }
     var expandProviders by remember { mutableStateOf(false) }
@@ -164,22 +166,9 @@ fun ModulesScreen(
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Modules", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-                StatusPill("$totalTokens tok", ForgeAmber)
-                IconButton(
-                    onClick = { exportBackupLauncher.launch("forgemesh-modules-backup.json") },
-                    modifier = Modifier.testTag("export_modules_backup_button")
-                ) {
-                    Icon(Icons.Outlined.Download, contentDescription = "Export module config (no secrets)", modifier = Modifier.size(18.dp))
-                }
-                IconButton(
-                    onClick = { importBackupLauncher.launch(arrayOf("application/json", "*/*")) },
-                    modifier = Modifier.testTag("import_modules_backup_button")
-                ) {
-                    Icon(Icons.Outlined.Upload, contentDescription = "Import module config", modifier = Modifier.size(18.dp))
-                }
-                IconButton(onClick = { viewModel.resetTelemetry() }) {
-                    Icon(Icons.Outlined.Refresh, contentDescription = "Reset telemetry", modifier = Modifier.size(18.dp))
+                Text("Cài đặt", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                if (totalTokens > 0) {
+                    StatusPill("$totalTokens tok", ForgeAmber)
                 }
             }
         }
@@ -210,39 +199,40 @@ fun ModulesScreen(
             }
         }
 
-        // 1. Smart Auto-Selector Hero Card (#1 Best Model Right Now)
+        // 1. Built-in Keyless AI Status Card
         item {
+            val statusColor = if (isFirebaseReady) ForgeEmerald else ForgeAmber
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = ForgeEmerald.copy(alpha = 0.08f),
-                border = BorderStroke(1.dp, ForgeEmerald.copy(alpha = 0.4f)),
+                color = statusColor.copy(alpha = 0.08f),
+                border = BorderStroke(1.dp, statusColor.copy(alpha = 0.42f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = ForgeEmerald, modifier = Modifier.size(20.dp))
-                        Text("Smart Auto-Pick", style = MaterialTheme.typography.titleMedium, color = ForgeEmerald, modifier = Modifier.weight(1f))
-                        if (topPick != null) {
-                            StatusPill("${topPick.score}/100", ForgeEmerald)
-                        }
-                    }
-                    if (topPick != null) {
-                        Text(
-                            text = "#1: ${topPick.label} (${topPick.modelId})",
-                            style = MaterialTheme.typography.titleSmall
-                        )
-                        Text(
-                            text = topPick.reason + " • auto-failover to Gemini Flash-Lite",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = statusColor, modifier = Modifier.size(20.dp))
+                        Text("AI tích hợp sẵn", style = MaterialTheme.typography.titleMedium, color = statusColor, modifier = Modifier.weight(1f))
+                        StatusPill(
+                            label = if (isFirebaseReady) "Không cần API key" else "Cần cấu hình",
+                            color = statusColor
                         )
                     }
+                    Text(
+                        text = if (isFirebaseReady) {
+                            "Dùng sẵn Gemini qua Firebase AI Logic — không cần nhập API key vẫn chat và viết code được." +
+                                (topPick?.let { "\nĐang ưu tiên: ${it.modelId}" } ?: "")
+                        } else {
+                            "Firebase chưa khởi tạo được trên bản cài này. Mở trong AI Studio hoặc thêm key tùy chọn ở mục Tùy chỉnh nâng cao bên dưới."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Optimize quota & cost", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                        Text("Tự tối ưu tốc độ & hạn mức", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                         Switch(checked = prefs.costOptimizerEnabled, onCheckedChange = { viewModel.toggleCostOptimizer(it) })
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Dark IDE theme", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                        Text("Giao diện tối", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                         Switch(checked = prefs.darkTheme, onCheckedChange = { viewModel.toggleDarkTheme(it) })
                     }
                 }
@@ -262,8 +252,8 @@ fun ModulesScreen(
                         Icon(Icons.Outlined.AccountTree, contentDescription = null, tint = ForgeCyan, modifier = Modifier.size(18.dp))
                         Text("GitHub", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                         StatusPill(
-                            label = if (prefs.githubUsername.isNotBlank()) "@${prefs.githubUsername}" else "TOKEN NEEDED",
-                            color = if (prefs.githubUsername.isNotBlank()) ForgeEmerald else ForgeAmber
+                            label = if (prefs.githubUsername.isNotBlank()) "@${prefs.githubUsername}" else "Tùy chọn",
+                            color = if (prefs.githubUsername.isNotBlank()) ForgeEmerald else ForgeCyan
                         )
                     }
                     if (prefs.githubUsername.isNotBlank()) {
@@ -315,24 +305,84 @@ fun ModulesScreen(
             }
         }
 
-        // 3. Collapsible Multi-Key Quota Pool
+        // 3. Single Collapsed Advanced Settings Toggle
         item {
-            CompactSectionToggle(
-                title = "Quota Key Pool",
-                badge = "${activePool.size}/${keyPool.size} active",
-                badgeColor = ForgeCyan,
-                expanded = expandPool,
-                onToggle = { expandPool = !expandPool },
-                actionLabel = "Import",
-                actionIcon = Icons.Outlined.PlaylistAdd,
-                onAction = {
-                    selectedPresetForBulk = ProviderPresets.ALL.first()
-                    showBulkImportDialog = true
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { expandAdvanced = !expandAdvanced }
+                    .testTag("toggle_advanced_settings")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = if (expandAdvanced) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                        contentDescription = if (expandAdvanced) "Thu gọn" else "Mở rộng",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text("Tùy chỉnh nâng cao", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    Text(
+                        "Key API · Module · Sao lưu",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
-            )
+            }
         }
 
-        if (expandPool) {
+        if (expandAdvanced) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { exportBackupLauncher.launch("forgemesh-modules-backup.json") },
+                        modifier = Modifier.weight(1f).testTag("export_modules_backup_button")
+                    ) {
+                        Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Xuất JSON")
+                    }
+                    OutlinedButton(
+                        onClick = { importBackupLauncher.launch(arrayOf("application/json", "*/*")) },
+                        modifier = Modifier.weight(1f).testTag("import_modules_backup_button")
+                    ) {
+                        Icon(Icons.Outlined.Upload, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Nhập JSON")
+                    }
+                    IconButton(onClick = { viewModel.resetTelemetry() }) {
+                        Icon(Icons.Outlined.Refresh, contentDescription = "Đặt lại thống kê", modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
+
+            item {
+                CompactSectionToggle(
+                    title = "Key API tùy chọn",
+                    badge = "${activePool.size}/${keyPool.size}",
+                    badgeColor = ForgeCyan,
+                    expanded = expandPool,
+                    onToggle = { expandPool = !expandPool },
+                    actionLabel = "Thêm",
+                    actionIcon = Icons.Outlined.PlaylistAdd,
+                    onAction = {
+                        selectedPresetForBulk = ProviderPresets.ALL.first()
+                        showBulkImportDialog = true
+                    }
+                )
+            }
+        }
+
+        if (expandAdvanced && expandPool) {
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -371,33 +421,34 @@ fun ModulesScreen(
             }
         }
 
-        // 4. Collapsible AI Agent Modules
-        item {
-            CompactSectionToggle(
-                title = "Agent Modules",
-                badge = "${agents.count { it.enabled }}/${agents.size} on",
-                badgeColor = ForgeEmerald,
-                expanded = expandAgents,
-                onToggle = { expandAgents = !expandAgents },
-                actionLabel = "New",
-                actionIcon = Icons.Outlined.Add,
-                onAction = {
-                    editingAgent = AgentModuleEntity(
-                        id = "agent_${UUID.randomUUID().toString().take(8)}",
-                        name = "",
-                        roleLabel = "Specialist",
-                        iconKey = "code",
-                        accentColor = "cyan",
-                        systemPrompt = "You are a specialized software engineering agent collaborating in ForgeMesh.",
-                        providerId = providers.firstOrNull()?.id ?: "firebase_gemini_hydrogen",
-                        enabled = true,
-                        orderIndex = agents.size
-                    )
-                }
-            )
+        if (expandAdvanced) {
+            item {
+                CompactSectionToggle(
+                    title = "Module AI chuyên biệt",
+                    badge = "${agents.count { it.enabled }}/${agents.size}",
+                    badgeColor = ForgeEmerald,
+                    expanded = expandAgents,
+                    onToggle = { expandAgents = !expandAgents },
+                    actionLabel = "Mới",
+                    actionIcon = Icons.Outlined.Add,
+                    onAction = {
+                        editingAgent = AgentModuleEntity(
+                            id = "agent_${UUID.randomUUID().toString().take(8)}",
+                            name = "",
+                            roleLabel = "Specialist",
+                            iconKey = "code",
+                            accentColor = "cyan",
+                            systemPrompt = "You are a specialized software engineering agent collaborating in ForgeMesh.",
+                            providerId = providers.firstOrNull()?.id ?: "firebase_gemini_hydrogen",
+                            enabled = true,
+                            orderIndex = agents.size
+                        )
+                    }
+                )
+            }
         }
 
-        if (expandAgents) {
+        if (expandAdvanced && expandAgents) {
             items(agents, key = { it.id }) { agent ->
                 Surface(
                     shape = RoundedCornerShape(12.dp),
@@ -424,21 +475,22 @@ fun ModulesScreen(
             }
         }
 
-        // 5. Collapsible Providers Registry
-        item {
-            CompactSectionToggle(
-                title = "Providers & Models",
-                badge = "${providers.size}",
-                badgeColor = ForgeViolet,
-                expanded = expandProviders,
-                onToggle = { expandProviders = !expandProviders },
-                actionLabel = "Add",
-                actionIcon = Icons.Outlined.Add,
-                onAction = { showAddProviderDialog = true }
-            )
+        if (expandAdvanced) {
+            item {
+                CompactSectionToggle(
+                    title = "Nhà cung cấp & Model",
+                    badge = "${providers.size}",
+                    badgeColor = ForgeViolet,
+                    expanded = expandProviders,
+                    onToggle = { expandProviders = !expandProviders },
+                    actionLabel = "Thêm",
+                    actionIcon = Icons.Outlined.Add,
+                    onAction = { showAddProviderDialog = true }
+                )
+            }
         }
 
-        if (expandProviders) {
+        if (expandAdvanced && expandProviders) {
             items(providers, key = { it.id }) { provider ->
                 Surface(
                     shape = RoundedCornerShape(12.dp),

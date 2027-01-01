@@ -976,7 +976,7 @@ private fun ChatMessageCard(
 }
 
 @Composable
-private fun PatchShipSheetContent(
+internal fun PatchShipSheetContent(
     patch: CodePatchEntity,
     defaultRepo: String,
     isPushing: Boolean,

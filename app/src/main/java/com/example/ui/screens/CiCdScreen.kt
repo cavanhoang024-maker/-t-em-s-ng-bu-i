@@ -132,9 +132,9 @@ fun CiCdScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("CI/CD & Pull Requests", style = MaterialTheme.typography.titleLarge)
+                        Text("GitHub & Build APK", style = MaterialTheme.typography.titleLarge)
                         Text(
-                            text = prefs.selectedRepoFullName.ifBlank { "No repository connected" },
+                            text = prefs.selectedRepoFullName.ifBlank { "Chưa chọn repository" },
                             style = MaterialTheme.typography.labelSmall,
                             color = if (prefs.selectedRepoFullName.isNotBlank()) ForgeCyan else MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -144,7 +144,7 @@ fun CiCdScreen(
                         enabled = prefs.selectedRepoFullName.isNotBlank(),
                         modifier = Modifier.testTag("cicd_refresh_button")
                     ) {
-                        Icon(Icons.Outlined.Refresh, contentDescription = "Refresh CI/CD")
+                        Icon(Icons.Outlined.Refresh, contentDescription = "Làm mới")
                     }
                 }
 
@@ -158,7 +158,7 @@ fun CiCdScreen(
                     Tab(
                         selected = tabIndex == 1,
                         onClick = { tabIndex = 1 },
-                        text = { Text("Builds (${state.workflowRuns.size})", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        text = { Text("APK (${state.workflowRuns.size})", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         modifier = Modifier.testTag("tab_apk_builds")
                     )
                     Tab(
@@ -201,7 +201,7 @@ fun CiCdScreen(
                         modifier = Modifier.weight(1f)
                     )
                     IconButton(onClick = { viewModel.clearMessages() }) {
-                        Icon(Icons.Outlined.Close, contentDescription = "Dismiss", modifier = Modifier.size(18.dp))
+                        Icon(Icons.Outlined.Close, contentDescription = "Đóng", modifier = Modifier.size(18.dp))
                     }
                 }
             }
@@ -217,10 +217,10 @@ fun CiCdScreen(
             ) {
                 Icon(Icons.Outlined.RocketLaunch, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f), modifier = Modifier.size(56.dp))
                 Spacer(Modifier.height(12.dp))
-                Text("Select a GitHub Repository", style = MaterialTheme.typography.titleLarge)
+                Text("Chưa chọn repo GitHub", style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Connect a repo in the Code tab to review/merge Pull Requests, add automated build-apk.yml workflows, and trigger APK builds via GitHub Actions.",
+                    "Mở tab Mã nguồn để chọn repo, sau đó bạn có thể duyệt PR, tạo Issue/Release và tải APK tại đây.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -230,7 +230,7 @@ fun CiCdScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = ForgeEmerald, contentColor = Color(0xFF042218)),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("Go to Code Tab")
+                    Text("Chọn repo ở Mã nguồn")
                 }
             }
         } else if (tabIndex == 0) {

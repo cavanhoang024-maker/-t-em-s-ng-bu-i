@@ -191,19 +191,20 @@ class AutoRoomViewModel(private val container: AppContainer) : ViewModel() {
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Autonomous room failed", e)
+                val friendly = friendlyError(e)
                 val existing = container.database.autoRoomDao().getRoom(roomId)
                 if (existing != null) {
                     container.database.autoRoomDao().upsertRoom(
                         existing.copy(
                             status = "ERROR",
                             phaseLabel = "Lỗi thực thi",
-                            errorMessage = e.localizedMessage ?: "Unknown error",
+                            errorMessage = friendly,
                             updatedAt = System.currentTimeMillis()
                         )
                     )
                 }
                 _uiState.update {
-                    it.copy(errorMessage = e.localizedMessage ?: "Không thể chạy phòng AI tự động.")
+                    it.copy(errorMessage = friendly)
                 }
             } finally {
                 _uiState.update { it.copy(isRunning = false, streaming = null) }
@@ -568,6 +569,21 @@ class AutoRoomViewModel(private val container: AppContainer) : ViewModel() {
         PackageFormats.MCADDON -> "mcaddon"
         PackageFormats.ZIP, PackageFormats.MULTI_PACK -> "zip"
         else -> existingPath.substringAfterLast('.', "py").ifBlank { "py" }
+    }
+
+    val isFirebaseReady: Boolean
+        get() = container.isFirebaseReady()
+
+    private fun friendlyError(e: Exception): String {
+        val msg = e.localizedMessage.orEmpty()
+        return when {
+            msg.contains("FirebaseApp", ignoreCase = true) ->
+                "AI tích hợp chưa khởi tạo được Firebase. Bạn hãy mở app từ AI Studio hoặc thêm key tùy chọn trong Cài đặt → Nâng cao."
+            msg.contains("403", ignoreCase = true) || msg.contains("app check", ignoreCase = true) ->
+                "Lỗi xác thực App Check (403) khi dùng APK debug cài ngoài. Hãy chạy trong AI Studio, dùng bản release, hoặc thêm key tùy chọn trong Cài đặt."
+            msg.isNotBlank() -> msg
+            else -> "Không thể chạy phòng AI tự động."
+        }
     }
 
     fun clearMessages() {
