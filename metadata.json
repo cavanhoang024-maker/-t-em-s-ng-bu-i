@@ -1,0 +1,6 @@
+{
+  "name": "ForgeMesh",
+  "description": "Multi-agent AI coding studio with automated debugging, GitHub PR review, and APK Actions CI/CD.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
